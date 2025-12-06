@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>RegisSimplex — Tableau</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar__left">
+      <a class="tab" href="index.html">RESOLVER PROBLEMA</a>
+    </div>
+    <div class="topbar__center">
+      <img src="imagem/logo.png" alt="RegisSimplex" class="logo"/>
+    </div>
+    <div class="topbar__right">
+      <a class="btn-outline" href="meus_problemas.html">MEUS PROBLEMAS</a>
+    </div>
+  </header>
+  
+
+  <main class="home" style="grid-template-columns:1fr;">
+    <section class="panel panel--mock panel--narrow">
+      <div class="tableau-header">
+        <div>
+          <h2 class="titulo">SIMPLEX <span class="sub">R E G I S</span></h2>
+          <div id="resumoProblema" class="resumo"></div>
+        </div>
+    
+        <div class="tableau-actions">
+          <button class="btn" id="btnIterar">Iteração</button>
+          <button class="btn" id="btnResolver">Resolver</button>
+          <button class="btn" id="btnGrafico">Gráfico</button>
+          <button class="btn" id="btnSensibilidade">Análise de Sensibilidade</button>
+          <button class="btn" id="btnDual">Resolver Dual</button>
+          <button class="btn" id="btnReiniciar" style="background:#F44336">Reiniciar</button>
+          <button class="btn" id="btnSalvar" style="background:#0a7f42">Salvar</button>
+          <button class="btn" id="btnExportarPDF" style="background:#4CAF50;">Exportar PDF</button>
+        </div>
+        
+      </div> <!-- <<< FECHANDO tableau-header -->
+    
+      <!-- Tabela principal -->
+      <div id="tableauWrap" class="card-quad">
+        <div id="tableauBox"></div>
+      </div>
+    
+      <!-- Bloco da iteração atual -->
+      <div class="grid-2">
+        <div class="card-quad">
+          <h3 class="legend">ANÁLISE DA ITERAÇÃO <span id="nInteracao">0</span></h3>
+          
+          <div class="pivot-info">
+            
+            <div id="entradaDesc">
+              <p><b>1. Análise de Entrada (Linha Z):</b><br>—</p>
+            </div>
+            
+            <div id="saidaDesc" style="margin-top:10px;">
+              <p><b>2. Análise de Saída (Teste da Razão):</b><br>—</p>
+            </div>
+
+            <hr style="border:0; border-top:1px solid #9bb2d8; margin:12px 0;">
+            <p style="margin:0;"><b>PRÓXIMO PIVÔ:</b> <span id="pivotDesc">—</span></p>
+            <div id="painelPrimalDual" class="card-quad" style="margin-top:12px;">
+              <!-- Conteúdo será preenchido pelo JS -->
+            </div>
+            
+          </div>
+        </div>
+    
+        <!-- Histórico -->
+        <div class="card-quad">
+          <h3 class="legend">HISTÓRICO</h3>
+          <div id="histBox" class="hist"></div>
+        </div>
+      </div>
+    
+      <!-- Solução ótima -->
+      <div class="card-quad">
+        <h3 class="legend">SOLUÇÃO ÓTIMA</h3>
+        <p id="solucaoBox">—</p>
+      </div>
+    </section>
+    <div class="card-quad" id="sensibilidadeBox" style="display:none;">
+      <h3 class="legend">ANÁLISE DE SENSIBILIDADE</h3>
+      <div id="sensibilidadeConteudo">—</div>
+    </div>
+    
+    
+  </main>
+<!-- bibliotecas para gerar PDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <script src="app.js"></script>
+  
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>RegisSimplex — Meus Problemas</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar__left">
+      <a class="tab" href="index.html">RESOLVER PROBLEMA</a>
+    </div>
+    <div class="topbar__center">
+      <img src="imagem/logo.png" alt="RegisSimplex" class="logo"/>
+    </div>
+    <div class="topbar__right">
+      <a class="btn-outline" href="meus_problemas.html">MEUS PROBLEMAS</a>
+    </div>
+  </header>
+
+  <main class="home" style="grid-template-columns:1fr;">
+    <section class="panel panel--mock" style="max-width:980px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <h2 style="margin:0;color:#113b6b">Meus Problemas</h2>
+        <div class="row gap10">
+          <button class="btn" id="btnNovo">Novo problema</button>
+          <button class="btn" id="btnLimpar" style="background:#6b7b93">Apagar todos</button>
+        </div>
+      </div>
+
+      <div id="listaProblemas" style="margin-top:14px"></div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

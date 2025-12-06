@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>RegisSimplex — Definir Problema</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+  <!-- HEADER -->
+  <header class="topbar">
+    <div class="topbar__left">
+      <a class="tab" href="index.html">RESOLVER PROBLEMA</a>
+    </div>
+    <div class="topbar__center">
+      <img src="imagem/logo.png" alt="RegisSimplex" class="logo"/>
+    </div>
+    <div class="topbar__right">
+      <a class="btn-outline" href="meus_problemas.html">MEUS PROBLEMAS</a>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <main class="home" style="grid-template-columns:1fr;">
+    <section class="panel panel--narrow">
+      <!-- Linha 1: Tipo do problema -->
+      <div class="form-row">
+        <span class="pill">ESCOLHA O TIPO DO PROBLEMA:</span>
+        <select id="tipoProblemaSel" class="input select">
+          <option value="" selected>Selecione uma Opção</option>
+          <option value="max">Maximização</option>
+          <option value="min">Minimização</option>
+        </select>
+      </div>
+
+      <!-- Linha 2: Tipo de solução -->
+      <div class="form-row">
+        <span class="pill">ESCOLHA O TIPO DE SOLUÇÃO:</span>
+        <select id="tipoSolucaoSel" class="input select">
+          <option value="" selected>Selecione uma Opção</option>
+          <option value="simplex">Simplex Padrão</option>
+          <option value="duas-fases">Duas Fases (Fase I/II)</option>
+          <option value="big-m">Big-M</option>
+        </select>
+      </div>
+
+      <!-- Linha 3: Função Objetivo -->
+      <div class="form-row">
+        <span class="pill">FUNÇÃO OBJETIVO:</span>
+        <div id="linhaFO" class="inline"></div>
+      </div>
+
+      <!-- Linhas: Restrições -->
+      <div id="restricoesBox"></div>
+
+      <!-- Botão AVANÇAR -->
+      <div class="btn-row">
+        <button class="btn" id="btnVoltar" style="background:#6b7b93">VOLTAR</button>
+        <button class="btn" id="btnMontar">AVANÇAR</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

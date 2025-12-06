@@ -1,0 +1,585 @@
+:root{
+  --navy:#0c3a6e;
+  --navy-2:#0a2f57;
+  --navy-3:#082744;
+  --panel:#98b0cf33;
+  --panel-solid:#aebed6;
+  --bg:#dce8fb;
+  --white:#ffffff;
+  --text:#0e1b2b;
+  --btn:#1d4f91;
+  --btn-dark:#133662;
+  --shadow: 0 10px 24px rgba(0,0,0,.12);
+}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; font:16px/1.4 "Segoe UI",Roboto,Arial,system-ui;
+  color:var(--text); background:var(--bg);
+}
+
+/* ====== HEADER ====== */
+.topbar{
+  position:sticky; top:0; z-index:10;
+  display:grid; grid-template-columns:1fr auto 1fr;
+  align-items:center; height:72px;
+  background:linear-gradient(180deg,var(--navy),var(--navy-2));
+  padding:0 20px; box-shadow:var(--shadow);
+}
+.topbar__left{display:flex; align-items:center}
+.topbar__center{display:flex; justify-content:center}
+.topbar__right{display:flex; justify-content:flex-end}
+.logo{height:80px; object-fit:contain; filter:drop-shadow(0 1px 0 rgba(255,255,255,.1));}
+
+.tab{
+  background:var(--navy-3);
+  color:#d9e6ff; border-radius:10px;
+  padding:10px 14px; font-weight:600; letter-spacing:.3px;
+  border:1px solid rgba(255,255,255,.12);
+}
+.tab--active{box-shadow:inset 0 0 0 2px rgba(255,255,255,.15)}
+
+.btn-outline{
+  color:#eaf2ff; text-decoration:none; font-weight:600;
+  border:1px solid rgba(255,255,255,.3); padding:10px 14px; border-radius:10px;
+}
+.btn-outline:hover{background:rgba(255,255,255,.08)}
+
+/* ====== LAYOUT (INDEX) ====== */
+.home{
+  display:grid; grid-template-columns:520px 1fr; gap:24px;
+  max-width:1200px; margin:24px auto; padding:0 16px;
+}
+
+/* ====== PAINEL BASE ====== */
+.panel{
+  background:var(--panel);
+  backdrop-filter:saturate(140%) blur(2px);
+  border:2px solid #8aa3c7; border-radius:18px;
+  padding:22px; box-shadow:var(--shadow);
+}
+.panel__title{
+  display:inline-block; margin:8px 0 6px;
+  background:var(--btn-dark); color:#e6f0ff;
+  padding:10px 14px; border-radius:10px; font-weight:700;
+  letter-spacing:.2px; border:1px solid #0e2b50;
+}
+
+.field{margin-top:10px}
+
+/* Inputs/Selects gerais */
+.input{
+  width:100%; height:44px; border-radius:10px;
+  border:2px solid #7d93b5; background:#fff;
+  padding:0 12px; font-size:16px; outline:none; color:#0e1b2b;
+}
+.input:focus{outline:none; border-color:#3569b6;}
+.input::placeholder{color:#7d8aa1}
+.select{min-height:44px; max-width:420px}
+
+/* Checkbox-style blocos (index) */
+.checks{display:grid; gap:12px; margin:14px 0 18px}
+.check{
+  display:flex; align-items:center; gap:12px;
+  background:#eaf1ff; border:2px solid #7d93b5; border-radius:10px; padding:8px 12px;
+  font-weight:700; color:#0f2a4b;
+}
+.check input{width:20px; height:20px}
+
+/* Botão padrão */
+.btn{
+  display:block; width:180px; height:44px;
+  background:var(--btn); color:#fff; border:none; cursor:pointer;
+  border-radius:10px; font-weight:800; letter-spacing:.5px;
+  margin:16px auto 0;
+}
+.btn:hover{filter:brightness(.95)}
+
+/* Área direita (index) */
+.welcome{
+  background:#cfe0fb; border:2px solid #9bb2d8; border-radius:18px;
+  display:flex; align-items:center; justify-content:center;
+  box-shadow:var(--shadow);
+}
+.welcome h1{font-size:36px; color:#0f2a4b; margin:0; text-align:center}
+
+/* Responsivo (index) */
+@media (max-width: 920px){
+  .home{grid-template-columns:1fr; gap:16px}
+  .welcome{min-height:160px}
+}
+
+/* ====== PROBLEMA.HTML (mock) ====== */
+
+/* Painel do mock */
+.panel--mock{
+  max-width: 860px;
+  margin: 0 auto;
+  background: linear-gradient(180deg,#b7c8df 0%, #a7bbd7 100%);
+  border: 2px solid #8aa3c7;
+  border-radius: 26px;
+  padding: 26px 28px 30px;
+}
+
+/* Linha com tarja azul + campo à direita */
+.form-row{
+  display: grid;
+  grid-template-columns: 360px 1fr; /* largura da tarja azul */
+  align-items: center;
+  gap: 16px;
+  margin: 14px 0;
+}
+
+/* Tarja azul com “degrauzinho” */
+.pill{
+  position: relative;
+  display: inline-block;
+  background: #113b6b;
+  color: #e7f0ff;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-weight: 800;
+  border: 2px solid #0c2f5a;
+  letter-spacing: .2px;
+  text-transform: uppercase;
+}
+.pill::after{
+  content:"";
+  position:absolute; left:10px; right:10px; bottom:-6px;
+  height:8px; background:#2a4b7b; border-radius:8px;
+}
+.pill--sm{ width: fit-content; }
+
+/* Expressão matemática/linha */
+.math{
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  color:#113b6b; font-weight:700;
+}
+.input--sm{ width:120px; height:40px; }
+.var{ margin:0 2px; }
+.plus,.eq{ margin:0 6px; font-weight:800; }
+
+/* Cada restrição com tarja à esquerda */
+.restricao-row{
+  display:grid;
+  grid-template-columns: 260px 1fr;
+  align-items:center; gap:16px; margin:10px 0;
+}
+
+/* Botão voltar lateral */
+.back-btn{
+  position:fixed; left:28px; top:130px; z-index:5;
+  width:44px; height:44px; border-radius:10px;
+  display:grid; place-items:center;
+  background:#0f2a4b; color:#fff; text-decoration:none;
+  border:2px solid #0e2b50; box-shadow:0 6px 16px rgba(0,0,0,.25);
+}
+.back-btn:hover{filter:brightness(1.05)}
+
+/* Botão central no mock */
+.btn-row{ 
+  display:flex; 
+  justify-content:center; 
+  margin-top:18px; 
+  gap: 16px; /* <-- ADICIONE ISSO (espaço entre os botões) */
+}
+.btn-row .btn {
+  margin: 0; /* <-- ADICIONE ISSO (corrige o centramento do flex) */
+}
+.btn{ width:180px; height:46px; background:#1d4f91; }
+.btn:hover{ filter:brightness(.97); }
+
+/* ===== AJUSTES FINOS ===== */
+
+/* 1) SOMENTE a Função Objetivo centralizada e mais “junta” */
+.form-row > #linhaFO{
+  justify-self: center;     /* centraliza o bloco na coluna da direita */
+  width: max-content;       /* não estica; fica compacto */
+}
+#linhaFO{
+  display: flex;
+  gap: 8px;                 /* FO mais juntinha */
+  justify-content: center;  /* centro dentro do quadrado */
+}
+#linhaFO .var{ margin-left: 6px; }          /* x1/x2 pertinho do input */
+#linhaFO .plus, 
+#linhaFO .eq{ margin: 0 8px; }              /* + e = com pouco espaço na FO */
+
+/* 2) Mais espaço entre as “caixas” das RESTRIÇÕES */
+.restricao-row .math{
+  gap: 16px;                                 /* caixas mais espaçadas */
+}
+.restricao-row .math .var{ margin-left: 6px; }
+.restricao-row .math .plus, 
+.restricao-row .math .eq{ margin: 0 10px; }
+
+/* ===== TABELA DO SIMPLEX ===== */
+.table{border-collapse:collapse;width:100%;overflow:auto}
+.table th,.table td{border:1px solid #2a3755;padding:6px 8px;text-align:right;background:#fff}
+.table th{background:#0f1a2f;color:#e7f0ff;text-align:center}
+.table td.var{color:#113b6b;font-weight:700;text-align:center;background:#eef3ff}
+.kpi{color:#0a7f42;font-weight:700;margin-left:8px}
+.warn{color:#c23b22;font-weight:700}
+
+/* ====== VISUAL DO MOCK DO TABLEAU ====== */
+.titulo{margin:0;color:#113b6b;letter-spacing:1px}
+.sub{font-weight:400; opacity:.8; font-size:.85em}
+.resumo{color:#113b6b; font-weight:700; margin-top:4px}
+
+.tableau-header{display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap}
+.row{display:flex; align-items:center}
+.gap10{gap:10px}
+
+.btn--muted{background:#6b7b93}
+
+.card-quad{
+  background:#eaf1ff;
+  border:2px solid #9bb2d8;
+  border-radius:16px;
+  padding:14px;
+  box-shadow:0 6px 16px rgba(0,0,0,.08);
+}
+.legend{margin:0 0 8px; color:#113b6b}
+
+.grid-2{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:14px}
+@media (max-width: 900px){ .grid-2{grid-template-columns:1fr} }
+
+.align-end{display:flex; justify-content:flex-end; align-items:flex-end}
+
+/* Tabela */
+.table{border-collapse:collapse;width:100%}
+.table th,.table td{border:1px solid #2a3755;padding:8px 10px;text-align:right;background:#fff}
+.table th{background:#0f1a2f;color:#e7f0ff;text-align:center}
+.table td.var{color:#113b6b;font-weight:700;text-align:center;background:#eef3ff}
+.table td.pivot{background:#ffe6a8 !important; font-weight:800; border-color:#f0b94d}
+
+/* Painel de interação */
+.pivot-info p{margin:.25rem 0}
+#linhasDesc p{margin:.25rem 0}
+
+/* Histórico (mini-tabelas) */
+.hist{display:grid; gap:12px; max-height:360px; overflow:auto}
+.hist .mini h4{margin:0 0 6px; color:#113b6b}
+.hist .mini .table td,.hist .mini .table th{padding:6px}
+
+/* badges fase */
+#faseBadge{display:inline-block; margin-left:10px; background:#133662; color:#e7f0ff; padding:4px 8px; border-radius:8px}
+
+/* opcional no style.css */
+.hist{display:grid; gap:12px; max-height:360px; overflow:auto}
+.hist .mini h4{margin:0 0 6px; color:#113b6b}
+.hist .mini .table td,.hist .mini .table th{padding:6px}
+
+.it-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px}
+.it-sub{margin:0 0 6px;color:#113b6b;font-size:.95rem}
+.it-list{margin:0;padding-left:18px}
+.it-block{margin-top:10px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.badge{display:inline-block;background:#133662;color:#e7f0ff;padding:2px 8px;border-radius:8px;font-size:.85rem}
+.badge.ok{background:#0a7f42}
+.badge.warn{background:#c23b22}
+@media (max-width:860px){.it-grid{grid-template-columns:1fr}}
+
+/* ======================================= */
+/* NOVAS CLASSES PARA MEUS_PROBLEMAS.HTML */
+/* ======================================= */
+
+.problema-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap; /* Para responsivo */
+  gap: 14px;
+}
+
+.problema-nome {
+  background: #113b6b; /* Cor escura do .pill */
+  color: #e7f0ff;
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-weight: 700;
+  flex-grow: 1; /* O nome ocupa o espaço que puder */
+  min-width: 250px; 
+}
+
+.problema-botoes {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.problema-btn {
+  background: #eaf1ff; /* Cor clara do .check */
+  border: 1px solid #9bb2d8;
+  color: #113b6b;
+  font-weight: 700;
+  font-size: 14px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+  text-align: center;
+  min-width: 100px;
+}
+.problema-btn:hover {
+  background: #cfe0fb; /* Cor do .welcome */
+}
+
+.problema-hr {
+  border: 0;
+  height: 2px;
+  background: #0c3a6e; /* Cor --navy */
+  opacity: 0.3;
+  margin: 16px 0;
+}
+
+
+/* Define uma largura maior para o painel da página 'problema.html' */
+.panel--narrow {
+  max-width: 1200px; /* <-- Largura máxima bem maior */
+  margin: 0 auto;    /* Mantém o painel centralizado */
+}
+
+/* Corrige as linhas de input DENTRO do painel mais largo */
+
+.panel--narrow #linhaFO {
+  /* Remove a regra que força a linha a ficar compacta */
+  width: 100%;
+  justify-self: stretch;
+  justify-content: flex-start; /* Alinha os inputs à esquerda */
+}
+
+.panel--narrow .math {
+  /* Impede que a linha quebre quando houver muitas variáveis */
+  flex-wrap: nowrap;
+}
+
+/* ====== ÚLTIMO PROBLEMA RESOLVIDO (index) ====== */
+#ultimoProblema {
+  margin-top: 20px;
+  background: var(--panel);
+  border: 2px solid #8aa3c7;
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  padding: 22px;
+}
+
+#ultimoProblema .panel__title {
+  background: var(--btn-dark);
+  color: #e6f0ff;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-weight: 700;
+  letter-spacing: .3px;
+  border: 1px solid #0e2b50;
+}
+
+#ultimoProblemaConteudo p {
+  margin: 6px 0;
+  color: #0e1b2b;
+  font-weight: 600;
+}
+
+#btnAbrirUltimo {
+  width: 160px;
+  margin-top: 10px;
+  background: var(--btn);
+  color: #fff;
+  font-weight: 700;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+#btnAbrirUltimo:hover {
+  filter: brightness(.95);
+}
+
+/* ===== COLUNA DIREITA (Bem-vindo + Último problema) ===== */
+.coluna-direita {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between; /* distribui os dois blocos na altura */
+  height: 100%;
+}
+
+.home {
+  align-items: stretch; /* garante alturas alinhadas na grid */
+}
+
+.welcome {
+  flex: 1; /* ocupa o espaço disponível */
+  background: #cfe0fb;
+  border: 2px solid #9bb2d8;
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px;
+}
+
+.welcome h1 {
+  font-size: 24px;
+  color: #0f2a4b;
+  margin: 0;
+}
+/* ===== ANIMAÇÕES DE ENTRADA ===== */
+
+/* keyframes: fade + slide suave */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* aplica a animação nos painéis principais */
+.panel,
+.welcome {
+  animation: fadeUp 0.6s ease-out both;
+}
+
+/* atraso gradual para efeito cascata */
+.panel:nth-of-type(1) { animation-delay: 0.05s; }
+.welcome { animation-delay: 0.1s; }
+#ultimoProblema { animation-delay: 0.15s; }
+
+/* ===== ANIMAÇÃO DOS BOTÕES ===== */
+
+/* brilho suave quando o botão aparece */
+@keyframes btnFadeIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* pulso discreto no hover */
+@keyframes btnPulse {
+  0%   { transform: scale(1); box-shadow: 0 0 0 rgba(255,255,255,0); }
+  50%  { transform: scale(1.03); box-shadow: 0 0 10px rgba(255,255,255,0.25); }
+  100% { transform: scale(1); box-shadow: 0 0 0 rgba(255,255,255,0); }
+}
+
+/* aplica o fade ao carregar */
+.btn {
+  animation: btnFadeIn 0.6s ease-out both;
+}
+
+/* efeito de brilho ao passar o mouse */
+.btn:hover {
+  animation: btnPulse 0.6s ease-in-out;
+  filter: brightness(1.05);
+}
+.logo-bemvindo {
+  height: 80px;
+  margin-bottom: 12px;
+  opacity: 0.95;
+}
+
+.subtitle {
+  font-size: 16px;
+  color: #1a3f73;
+  margin: 4px 0 0;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+}
+
+/* ===== PAINEL BEM-VINDO MODERNO ===== */
+.welcome {
+  background: linear-gradient(135deg, #cfe0fb, #b7cff7, #dce8fb);
+  background-size: 400% 400%;
+  animation: gradientShift 8s ease infinite;
+  border: 2px solid #9bb2d8;
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  min-height: 180px;
+}
+
+@keyframes gradientShift {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.welcome-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.logo-bemvindo {
+  height: 200px;
+  margin-bottom: 10px;
+  opacity: 0.9;
+}
+
+.welcome h1 {
+  font-size: 24px;
+  color: #0f2a4b;
+  margin: 0;
+}
+
+.subtitle {
+  font-size: 16px;
+  color: #1a3f73;
+  margin: 6px 0 0;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+}
+
+/* ===== ANIMAÇÃO DE ENTRADA DO BEM-VINDO ===== */
+.welcome-box img,
+.welcome-box h1,
+.welcome-box .subtitle {
+  opacity: 0;
+  transform: translateY(15px);
+  animation: welcomeFadeUp 0.8s ease-out forwards;
+}
+
+/* sequência (logo entra, depois o título, depois o subtítulo) */
+.welcome-box img { animation-delay: 0.1s; }
+.welcome-box h1 { animation-delay: 0.3s; }
+.welcome-box .subtitle { animation-delay: 0.5s; }
+
+@keyframes welcomeFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Adiciona espaço entre os botões e a tabela */
+#tableauWrap {
+  margin-top: 16px;
+}
+
+/* ====== BARRA DE BOTÕES DO TABLEAU ====== */
+.tableau-actions {
+  background: var(--panel);
+  border: 2px solid #8aa3c7;
+  border-radius: 18px;
+  padding: 24px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow);
+
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  justify-content: center;
+}

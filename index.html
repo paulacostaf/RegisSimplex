@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>RegisSimplex</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+  <!-- HEADER -->
+  <header class="topbar">
+    <div class="topbar__left">
+      <span class="tab tab--active">RESOLVER PROBLEMA</span>
+    </div>
+
+    <div class="topbar__center">
+      <img src="imagem/logo.png" alt="RegisSimplex" class="logo"/>
+    </div>
+
+    <div class="topbar__right">
+      <a class="btn-outline" href="meus_problemas.html" id="btnMeusProblemas">MEUS PROBLEMAS</a>
+    </div>
+  </header>
+
+   <!-- Main Class -->
+   <main class="home">
+    <!-- Painel esquerdo -->
+    <section class="panel">
+      <h2 class="panel__title">NOME DO PROBLEMA:</h2>
+      <input class="input" type="text" id="nomeProblema" placeholder=""/>
+  
+      <div class="field">
+        <label class="panel__title">INFORME O Nº DE VARIÁVEIS:</label>
+        <input class="input" type="number" id="numVars" placeholder="Ex: 2" min="1"/>
+      </div>
+  
+      <div class="field">
+        <label class="panel__title">INFORME O Nº DE RESTRIÇÕES:</label>
+        <input class="input" type="number" id="numRes" placeholder="Ex: 2" min="1"/>
+      </div>
+  
+      <div class="checks">
+        <label class="check">
+          <input type="checkbox" id="chkDecimal">
+          <span>NOTAÇÃO EM DECIMAL</span>
+        </label>
+  
+        <label class="check">
+          <input type="checkbox" id="chkFracao">
+          <span>NOTAÇÃO EM FRAÇÃO</span>
+        </label>
+      </div>
+  
+      <button class="btn" id="btnAvancar">AVANÇAR</button>
+    </section>
+  
+    <!-- Coluna direita: Bem-vindo + Último problema -->
+    <div class="coluna-direita">
+      <section class="welcome">
+        <div class="welcome-box">
+          <img src="imagem/logo.png" alt="Logo RegisSimplex" class="logo-bemvindo"/>
+          <h1>Bem-vindo ao RegisSimplex!</h1>
+          <p class="subtitle">Seu resolvedor inteligente de Programação Linear</p>
+        </div>
+      </section>
+  
+      <section id="ultimoProblema" class="panel">
+        <h2 class="panel__title">ÚLTIMO PROBLEMA RESOLVIDO</h2>
+        <div id="ultimoProblemaConteudo">
+          <p style="margin:0">Nenhum problema resolvido ainda.</p>
+        </div>
+        <div class="btn-row" style="justify-content:flex-start; margin-top:10px;">
+          <button class="btn" id="btnAbrirUltimo" style="display:none">Abrir</button>
+        </div>
+      </section>
+    </div>
+  </main>
+  
+  <script src="app.js"></script>
+
+</body>
+</html>

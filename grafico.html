@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RegisSimplex — Gráfico</title>
+  <link rel="stylesheet" href="grafico.css" />
+</head>
+
+<body>
+  <!-- HEADER -->
+  <header class="topbar">
+    <div class="topbar__left">
+      <a class="tab" href="index.html">RESOLVER PROBLEMA</a>
+    </div>
+
+    <div class="topbar__center">
+      <img src="imagem/logo.png" alt="RegisSimplex" class="logo" />
+    </div>
+
+    <div class="topbar__right">
+      <a class="btn-outline" href="meus_problemas.html">MEUS PROBLEMAS</a>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <main class="grafico-layout">
+    <!-- LADO ESQUERDO: GRÁFICO -->
+    <section class="grafico-box">
+      <div class="grafico-container">
+        <img id="graficoImg" src="images/placeholder-grafico.png" alt="Gráfico da Solução" class="grafico-img" />
+      </div>
+
+      <div class="resultado-box">
+        <h3>— SOLUÇÃO ÓTIMA —</h3>
+        <p><b>Função Objetivo:</b> Z = <span id="zValor">—</span></p>
+        <p>X₁ = <span id="x1Valor">—</span></p>
+        <p>X₂ = <span id="x2Valor">—</span></p>
+      </div>
+    </section>
+
+    <!-- LADO DIREITO: INFORMAÇÕES -->
+    <section class="painel-lateral">
+      <h2 id="tituloFO"></h2>
+      <p><b>Sujeito a:</b></p>
+      <ul id="restricoesList">
+      </ul>
+
+      <!-- painel de informações do ponto clicado -->
+      <div id="painelPonto" class="painel-acoes" style="display:none; margin-top:10px;">
+        <h3>Ponto testado</h3>
+        <p id="pontoCoords"></p>
+        <p id="pontoViavel"></p>
+        <p id="pontoZ"></p>
+      </div>
+
+      <div class="painel-acoes">
+        <button class="btn" id="btnClear" style="background:#aa1e1e;">Limpar pontos</button>
+      </div>
+
+      <div class="painel-salvar">
+        <button class="btn" id="btnExportarPDF" style="background:#0a7f42;">Exportar como PDF</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const prob = JSON.parse(localStorage.getItem("regis.problema") || "null");
+      const img = document.getElementById("graficoImg");
+
+      if (!prob) {
+        if (img) img.alt = "Nenhum problema encontrado.";
+        return;
+      }
+
+      const tituloFO = document.getElementById("tituloFO");
+      const restricoesList = document.getElementById("restricoesList");
+      const coresRestricao = ["#8a2be2", "#ff6347", "#3cb371", "#4169e1", "#ffa500"];
+      const zEl = document.getElementById("zValor");
+      const x1El = document.getElementById("x1Valor");
+      const x2El = document.getElementById("x2Valor");
+
+      const painelPonto = document.getElementById("painelPonto");
+      const pontoCoords = document.getElementById("pontoCoords");
+      const pontoViavel = document.getElementById("pontoViavel");
+      const pontoZ = document.getElementById("pontoZ");
+
+      const EPS = 1e-9;
+
+      const fmt = v => {
+        if (!Number.isFinite(v)) return "—";
+        const n = Number(v.toFixed(6));
+        return n.toString();
+      };
+
+      function coefStr(a, name) {
+        if (Math.abs(a) < 1e-12) return "";
+        const s = a < 0 ? " - " : (name.startsWith("x") && name !== "x1" ? " + " : "");
+        const abs = Math.abs(a);
+        const k = abs === 1 ? "" : fmt(abs);
+        return `${s}${k}${name}`;
+      }
+
+      // ========= FUNÇÕES AUXILIARES PARA INTEIROS =========
+
+      function gerarPontosInteiros(prob, Xmax, Ymax) {
+        if (prob.n !== 2) return [];
+
+        const A = prob.A;
+        const b = prob.b;
+        const s = prob.signos;
+        const maxX = Math.floor(Xmax);
+        const maxY = Math.floor(Ymax);
+        const pts = [];
+
+        for (let x1 = 0; x1 <= maxX; x1++) {
+          for (let x2 = 0; x2 <= maxY; x2++) {
+            let ok = true;
+            for (let i = 0; i < prob.m; i++) {
+              const lhs = A[i][0] * x1 + A[i][1] * x2;
+              const rhs = b[i];
+
+              if (s[i] === "<=" && lhs > rhs + EPS) ok = false;
+              if (s[i] === ">=" && lhs < rhs - EPS) ok = false;
+              if (s[i] === "=" && Math.abs(lhs - rhs) > EPS) ok = false;
+
+              if (!ok) break;
+            }
+            if (ok) pts.push({ x: x1, y: x2 });
+          }
+        }
+        return pts;
+      }
+
+      function convexHull(points) {
+        if (points.length <= 1) return points.slice();
+
+        const pts = points.slice().sort((a, b) =>
+          a.x === b.x ? a.y - b.y : a.x - b.x
+        );
+
+        const cross = (o, a, b) =>
+          (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+
+        const lower = [];
+        for (let p of pts) {
+          while (lower.length >= 2 && cross(
+            lower[lower.length - 2],
+            lower[lower.length - 1],
+            p
+          ) <= 0) {
+            lower.pop();
+          }
+          lower.push(p);
+        }
+
+        const upper = [];
+        for (let i = pts.length - 1; i >= 0; i--) {
+          const p = pts[i];
+          while (upper.length >= 2 && cross(
+            upper[upper.length - 2],
+            upper[upper.length - 1],
+            p
+          ) <= 0) {
+            upper.pop();
+          }
+          upper.push(p);
+        }
+
+        upper.pop();
+        lower.pop();
+        return lower.concat(upper);
+      }
+
+      // ========= TEXTOS (FO, restrições, solução) =========
+
+      // FO
+      if (tituloFO && Array.isArray(prob.c) && prob.n === 2) {
+        const cFO = prob.c;
+        const tipo = (prob.tipo || "max");
+        const p1 = coefStr(cFO[0], "x1") || "0·x1";
+        const p2 = coefStr(cFO[1], "x2") || "0·x2";
+
+        const tipoTexto = tipo === "min" ? "Minimizar" : "Maximizar";
+        const foString = `${p1.replace(/^\s*\+\s*/, '').replace(/^\s*-\s*/, '- ')}${p2}`;
+
+        tituloFO.innerHTML = `${tipoTexto} Z = ${foString}`;
+      }
+
+      // Restrições
+      if (restricoesList && Array.isArray(prob.A) && Array.isArray(prob.b) && Array.isArray(prob.signos)) {
+        restricoesList.innerHTML = "";
+        for (let i = 0; i < prob.m; i++) {
+          const a1 = prob.A[i][0] || 0;
+          const a2 = prob.A[i][1] || 0;
+          const s = prob.signos[i] || "<=";
+          const bi = prob.b[i];
+          let lin = (coefStr(a1, "x1") + coefStr(a2, "x2")).trim();
+          if (!lin) lin = "0";
+          lin = lin.replace(/^\+ /, '');
+          const li = document.createElement("li");
+          li.textContent = `${lin} ${s} ${fmt(bi)}`;
+          restricoesList.appendChild(li);
+        }
+        const liNN = document.createElement("li");
+        liNN.textContent = "x1, x2 ≥ 0";
+        restricoesList.appendChild(liNN);
+      }
+
+      // Solução contínua
+      const sol = prob.solucao && typeof prob.solucao === "object" ? prob.solucao : null;
+      if (sol && Array.isArray(sol.x) && sol.x.length >= 2) {
+        x1El && (x1El.textContent = fmt(sol.x[0]));
+        x2El && (x2El.textContent = fmt(sol.x[1]));
+        zEl && (zEl.textContent = Number.isFinite(sol.z) ? fmt(sol.z) : "—");
+      } else {
+        x1El && (x1El.textContent = "—");
+        x2El && (x2El.textContent = "—");
+        zEl && (zEl.textContent = "—");
+      }
+
+      // ========= DESENHO 2D =========
+
+      if (prob.n !== 2) {
+        if (img) img.alt = "Gráfico disponível apenas para problemas com 2 variáveis.";
+        return;
+      }
+
+      const wrap = document.querySelector(".grafico-container");
+      if (!wrap) return;
+      if (img) img.style.display = "none";
+
+      const W = wrap.clientWidth;
+      const H = 520;
+      const pad = 50;
+
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("id", "lpPlot");
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      svg.setAttribute("width", "100%");
+      svg.setAttribute("height", "100%");
+      svg.style.background = "#fff";
+      svg.style.border = "2px solid #9bb2d8";
+      svg.style.borderRadius = "12px";
+      wrap.innerHTML = "";
+      wrap.appendChild(svg);
+
+      const A = prob.A.map(r => r.slice(0, 2));
+      const b = prob.b.slice();
+      const signos = prob.signos.slice();
+
+      const A2 = [], B2 = [];
+      for (let i = 0; i < prob.m; i++) {
+        const s = signos[i];
+        let a = A[i].slice(), bi = b[i];
+        if (s === ">=") { a = [-a[0], -a[1]]; bi = -bi; }
+        A2.push(a); B2.push(bi);
+      }
+      A2.push([-1, 0]); B2.push(0);
+      A2.push([0, -1]); B2.push(0);
+
+      const dot = (a, p) => a[0] * p[0] + a[1] * p[1];
+
+      function intersect(a1, b1, a2, b2) {
+        const det = a1[0] * a2[1] - a1[1] * a2[0];
+        if (Math.abs(det) < EPS) return null;
+        const x = (b1 * a2[1] - a1[1] * b2) / det;
+        const y = (a1[0] * b2 - b1 * a2[0]) / det;
+        return [x, y];
+      }
+
+      function feasible(p) {
+        for (let i = 0; i < A2.length; i++) {
+          if (dot(A2[i], p) - B2[i] > 1e-8) return false;
+        }
+        return p[0] >= -1e-8 && p[1] >= -1e-8;
+      }
+
+      // Vértices candidatos
+      const cand = [];
+      for (let i = 0; i < A2.length; i++) {
+        for (let j = i + 1; j < A2.length; j++) {
+          const p = intersect(A2[i], B2[i], A2[j], B2[j]);
+          if (p && Number.isFinite(p[0]) && Number.isFinite(p[1])) cand.push(p);
+        }
+      }
+      cand.push([0, 0]);
+
+      const pts = cand.filter(feasible);
+      if (!pts.length) {
+        const t = document.createElementNS(svg.namespaceURI, "text");
+        t.setAttribute("x", W / 2);
+        t.setAttribute("y", H / 2);
+        t.setAttribute("text-anchor", "middle");
+        t.setAttribute("fill", "#c23b22");
+        t.setAttribute("font-weight", "700");
+        t.textContent = "Região viável vazia";
+        svg.appendChild(t);
+        return;
+      }
+
+      const solInt = prob.solucao_inteira;
+
+      let maxX = Math.max(...pts.map(p => p[0]), 1);
+      let maxY = Math.max(...pts.map(p => p[1]), 1);
+
+      if (sol && sol.x && sol.x.length >= 2) {
+        if (Number.isFinite(sol.x[0])) maxX = Math.max(maxX, sol.x[0]);
+        if (Number.isFinite(sol.x[1])) maxY = Math.max(maxY, sol.x[1]);
+      }
+      if (solInt && Number.isFinite(solInt.x1) && Number.isFinite(solInt.x2)) {
+        maxX = Math.max(maxX, solInt.x1);
+        maxY = Math.max(maxY, solInt.x2);
+      }
+
+      let absMax = Math.max(maxX, maxY);
+      if (absMax < 1e-9) absMax = 10;
+
+      const magnitude = Math.pow(10, Math.floor(Math.log10(absMax)));
+      const res = absMax / magnitude;
+      let niceRes = 10;
+      if (res <= 1) niceRes = 1;
+      else if (res <= 2) niceRes = 2;
+      else if (res <= 5) niceRes = 5;
+      else niceRes = 10;
+
+      const niceMax = niceRes * magnitude;
+      const Xmax0 = niceMax;
+      const Ymax0 = niceMax;
+
+      // Pontos inteiros / hull globais (janela inicial)
+      const pontosInt = gerarPontosInteiros(prob, Xmax0, Ymax0);
+      const hull = convexHull(pontosInt);
+
+      // Ordenar vértices região contínua (global, não depende de zoom)
+      const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
+      const cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+      pts.sort((p, q) => {
+        const ap = Math.atan2(p[1] - cy, p[0] - cx);
+        const aq = Math.atan2(q[1] - cy, q[0] - cx);
+        return ap - aq;
+      });
+
+      // ======== SISTEMA DE VISÃO ========
+
+      const view = {
+        xmin: 0,
+        xmax: Xmax0,
+        ymin: 0,
+        ymax: Ymax0
+      };
+
+      const baseRangeX = Xmax0;
+      const baseRangeY = Ymax0;
+
+      function worldToScreenX(x) {
+        const rx = view.xmax - view.xmin || 1;
+        return pad + (x - view.xmin) * (W - 2 * pad) / rx;
+      }
+
+      function worldToScreenY(y) {
+        const ry = view.ymax - view.ymin || 1;
+        return H - pad - (y - view.ymin) * (H - 2 * pad) / ry;
+      }
+
+      function screenToWorld(clientX, clientY) {
+        const rect = svg.getBoundingClientRect();
+        const px = (clientX - rect.left) * (W / rect.width);
+        const py = (clientY - rect.top) * (H / rect.height);
+
+        const rx = view.xmax - view.xmin || 1;
+        const ry = view.ymax - view.ymin || 1;
+
+        const x = view.xmin + (px - pad) * rx / (W - 2 * pad);
+        const y = view.ymin + (H - pad - py) * ry / (H - 2 * pad);
+
+        return { x, y };
+      }
+
+      function niceStep(rawStep) {
+        if (!Number.isFinite(rawStep) || rawStep <= 0) return 1;
+        const exp = Math.floor(Math.log10(rawStep));
+        const base = Math.pow(10, exp);
+        const mant = rawStep / base;
+        let mult = 1;
+        if (mant <= 1) mult = 1;
+        else if (mant <= 2) mult = 2;
+        else if (mant <= 5) mult = 5;
+        else mult = 10;
+        return mult * base;
+      }
+
+      // ======== REDESENHO COMPLETO ========
+
+      let sliderNivelT = 0.5; // 0 a 1 (curva de nível do slider)
+
+      function redraw() {
+        while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+        const defs = document.createElementNS(svg.namespaceURI, "defs");
+        defs.innerHTML = `
+          <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7"></polygon>
+          </marker>`;
+        svg.appendChild(defs);
+
+        const root = document.createElementNS(svg.namespaceURI, "g");
+        svg.appendChild(root);
+
+        const rx = view.xmax - view.xmin || 1;
+        const ry = view.ymax - view.ymin || 1;
+
+        // GRADE + EIXOS + TICKS
+        const gGrid = document.createElementNS(svg.namespaceURI, "g");
+        const gAxis = document.createElementNS(svg.namespaceURI, "g");
+
+        const stepX = niceStep(rx / 5);
+        const stepY = niceStep(ry / 5);
+
+        const startX = Math.ceil(view.xmin / stepX) * stepX;
+        for (let v = startX; v <= view.xmax + 1e-9; v += stepX) {
+          const sx = worldToScreenX(v);
+          const line = document.createElementNS(svg.namespaceURI, "line");
+          line.setAttribute("x1", sx);
+          line.setAttribute("y1", worldToScreenY(view.ymin));
+          line.setAttribute("x2", sx);
+          line.setAttribute("y2", worldToScreenY(view.ymax));
+          line.setAttribute("stroke", "#cbd5e1");
+          line.setAttribute("opacity", ".6");
+          gGrid.appendChild(line);
+
+          const lbl = document.createElementNS(svg.namespaceURI, "text");
+          lbl.setAttribute("x", sx);
+          lbl.setAttribute("y", worldToScreenY(view.ymin) + 20);
+          lbl.setAttribute("text-anchor", "middle");
+          lbl.setAttribute("font-size", "13");
+          lbl.setAttribute("fill", "#0f1a2f");
+          lbl.textContent = fmt(v);
+          gAxis.appendChild(lbl);
+        }
+
+        const startY = Math.ceil(view.ymin / stepY) * stepY;
+        for (let v = startY; v <= view.ymax + 1e-9; v += stepY) {
+          const sy = worldToScreenY(v);
+          const line = document.createElementNS(svg.namespaceURI, "line");
+          line.setAttribute("x1", worldToScreenX(view.xmin));
+          line.setAttribute("y1", sy);
+          line.setAttribute("x2", worldToScreenX(view.xmax));
+          line.setAttribute("y2", sy);
+          line.setAttribute("stroke", "#cbd5e1");
+          line.setAttribute("opacity", ".6");
+          gGrid.appendChild(line);
+
+          const lbl = document.createElementNS(svg.namespaceURI, "text");
+          lbl.setAttribute("x", worldToScreenX(view.xmin) - 10);
+          lbl.setAttribute("y", sy);
+          lbl.setAttribute("text-anchor", "end");
+          lbl.setAttribute("alignment-baseline", "middle");
+          lbl.setAttribute("font-size", "13");
+          lbl.setAttribute("fill", "#0f1a2f");
+          lbl.textContent = fmt(v);
+          gAxis.appendChild(lbl);
+        }
+
+        const xAxis = document.createElementNS(svg.namespaceURI, "line");
+        const y0 = 0;
+        if (y0 >= view.ymin - 1e-9 && y0 <= view.ymax + 1e-9) {
+          xAxis.setAttribute("x1", worldToScreenX(view.xmin));
+          xAxis.setAttribute("y1", worldToScreenY(0));
+          xAxis.setAttribute("x2", worldToScreenX(view.xmax));
+          xAxis.setAttribute("y2", worldToScreenY(0));
+          xAxis.setAttribute("stroke", "#0f1a2f");
+          xAxis.setAttribute("stroke-width", "2");
+          gAxis.appendChild(xAxis);
+        }
+
+        const x0 = 0;
+        const yAxis = document.createElementNS(svg.namespaceURI, "line");
+        if (x0 >= view.xmin - 1e-9 && x0 <= view.xmax + 1e-9) {
+          yAxis.setAttribute("x1", worldToScreenX(0));
+          yAxis.setAttribute("y1", worldToScreenY(view.ymin));
+          yAxis.setAttribute("x2", worldToScreenX(0));
+          yAxis.setAttribute("y2", worldToScreenY(view.ymax));
+          yAxis.setAttribute("stroke", "#0f1a2f");
+          yAxis.setAttribute("stroke-width", "2");
+          gAxis.appendChild(yAxis);
+        }
+
+        root.appendChild(gGrid);
+        gAxis.setAttribute("font-family", "Segoe UI, Roboto, Arial, system-ui");
+        root.appendChild(gAxis);
+
+        // FRONTEIRAS + RÓTULOS
+        const gLines = document.createElementNS(svg.namespaceURI, "g");
+        for (let i = 0; i < prob.m; i++) {
+          const a = A[i], bi = b[i];
+          const ptsLine = [];
+
+          if (Math.abs(a[1]) > EPS) {
+            const y1 = (bi - a[0] * view.xmin) / a[1];
+            const y2 = (bi - a[0] * view.xmax) / a[1];
+            ptsLine.push([view.xmin, y1], [view.xmax, y2]);
+          } else if (Math.abs(a[0]) > EPS) {
+            const xConst = bi / a[0];
+            ptsLine.push([xConst, view.ymin], [xConst, view.ymax]);
+          }
+
+          if (ptsLine.length >= 2) {
+            const [p, q] = ptsLine;
+            const L = document.createElementNS(svg.namespaceURI, "line");
+            L.setAttribute("x1", worldToScreenX(p[0])); L.setAttribute("y1", worldToScreenY(p[1]));
+            L.setAttribute("x2", worldToScreenX(q[0])); L.setAttribute("y2", worldToScreenY(q[1]));
+            L.setAttribute("stroke", coresRestricao[i % coresRestricao.length]);
+            L.setAttribute("stroke-width", "2");
+            gLines.appendChild(L);
+
+            let labelX = worldToScreenX(q[0]);
+            let labelY = worldToScreenY(q[1]) - 10;
+
+            const label = document.createElementNS(svg.namespaceURI, "text");
+            label.setAttribute("x", labelX);
+            label.setAttribute("y", labelY);
+            label.setAttribute("fill", coresRestricao[i % coresRestricao.length]);
+            label.setAttribute("font-size", "16px");
+            label.setAttribute("font-weight", "bold");
+            label.setAttribute("dominant-baseline", "middle");
+            label.setAttribute("stroke", "white");
+            label.setAttribute("stroke-width", "3px");
+            label.setAttribute("paint-order", "stroke");
+            label.textContent = `R${i + 1}`;
+            gLines.appendChild(label);
+          }
+        }
+        root.appendChild(gLines);
+
+        // POLÍGONO VIÁVEL CONTÍNUO
+        const gFeas = document.createElementNS(svg.namespaceURI, "g");
+        const poly = document.createElementNS(svg.namespaceURI, "polygon");
+        poly.setAttribute("points", pts.map(p => `${worldToScreenX(p[0])},${worldToScreenY(p[1])}`).join(" "));
+        poly.setAttribute("fill", "#cfe0fb");
+        poly.setAttribute("stroke", "#6b7b93");
+        poly.setAttribute("stroke-width", "2.2");
+        poly.setAttribute("opacity", "0.20");
+        gFeas.appendChild(poly);
+        root.appendChild(gFeas);
+
+        // HULL + PONTOS INTEIROS
+        const gHull = document.createElementNS(svg.namespaceURI, "g");
+        if (hull.length >= 2) {
+          const polyHull = document.createElementNS(svg.namespaceURI, "polyline");
+          polyHull.setAttribute(
+            "points",
+            hull.map(p => `${worldToScreenX(p.x)},${worldToScreenY(p.y)}`).join(" ")
+          );
+          polyHull.setAttribute("fill", "none");
+          polyHull.setAttribute("stroke", "#0b5345");
+          polyHull.setAttribute("stroke-width", "4");
+          polyHull.setAttribute("stroke-linejoin", "round");
+          polyHull.setAttribute("stroke-linecap", "round");
+          polyHull.setAttribute("paint-order", "stroke");
+          gHull.appendChild(polyHull);
+        }
+        root.appendChild(gHull);
+
+        const gIntPts = document.createElementNS(svg.namespaceURI, "g");
+        pontosInt.forEach(p => {
+          const circ = document.createElementNS(svg.namespaceURI, "circle");
+          circ.setAttribute("cx", worldToScreenX(p.x));
+          circ.setAttribute("cy", worldToScreenY(p.y));
+          circ.setAttribute("r", 5.2);
+          circ.setAttribute("fill", "#222");
+          circ.setAttribute("stroke", "white");
+          circ.setAttribute("stroke-width", "1.5");
+          circ.setAttribute("opacity", "1");
+          gIntPts.appendChild(circ);
+        });
+        root.appendChild(gIntPts);
+
+        // LEGENDA
+        const legend = document.createElementNS(svg.namespaceURI, "g");
+        const legendBg = document.createElementNS(svg.namespaceURI, "rect");
+        legendBg.setAttribute("x", W - 210);
+        legendBg.setAttribute("y", 20);
+        legendBg.setAttribute("width", 190);
+        legendBg.setAttribute("height", 185);
+        legendBg.setAttribute("rx", 10);
+        legendBg.setAttribute("fill", "rgba(255,255,255,0.9)");
+        legendBg.setAttribute("stroke", "#9bb2d8");
+        legendBg.setAttribute("stroke-width", "1.5");
+        legend.appendChild(legendBg);
+
+        const title = document.createElementNS(svg.namespaceURI, "text");
+        title.setAttribute("x", W - 115);
+        title.setAttribute("y", 40);
+        title.setAttribute("text-anchor", "middle");
+        title.setAttribute("font-size", "15");
+        title.setAttribute("font-weight", "bold");
+        title.setAttribute("fill", "#0f1a2f");
+        title.textContent = "Legenda";
+        legend.appendChild(title);
+
+        function addLegendItem(y, color, text, opts = {}) {
+          const gx = document.createElementNS(svg.namespaceURI, "g");
+          const mark = document.createElementNS(svg.namespaceURI, opts.type === "line" ? "line" : "circle");
+
+          if (opts.type === "line") {
+            mark.setAttribute("x1", W - 195);
+            mark.setAttribute("y1", y);
+            mark.setAttribute("x2", W - 175);
+            mark.setAttribute("y2", y);
+            mark.setAttribute("stroke", color);
+            mark.setAttribute("stroke-width", opts.width || 3);
+            mark.setAttribute("stroke-dasharray", opts.dash || "");
+          } else {
+            mark.setAttribute("cx", W - 185);
+            mark.setAttribute("cy", y);
+            mark.setAttribute("r", opts.r || 5);
+            mark.setAttribute("fill", color);
+            if (opts.stroke) {
+              mark.setAttribute("stroke", opts.stroke);
+              mark.setAttribute("stroke-width", opts.strokeWidth || 1.5);
+            }
+          }
+
+          const label = document.createElementNS(svg.namespaceURI, "text");
+          label.setAttribute("x", W - 165);
+          label.setAttribute("y", y + 4);
+          label.setAttribute("font-size", "13");
+          label.setAttribute("fill", "#0f1a2f");
+          label.textContent = text;
+
+          gx.appendChild(mark);
+          gx.appendChild(label);
+          legend.appendChild(gx);
+        }
+
+        addLegendItem(65, "#8a2be2", "Restrição R1", { type: "line" });
+        addLegendItem(85, "#ff6347", "Restrição R2", { type: "line" });
+        addLegendItem(105, "#3cb371", "Restrição R3", { type: "line" });
+        addLegendItem(125, "#222", "Pontos inteiros", { r: 4, stroke: "white" });
+        addLegendItem(145, "#0b5345", "Hull", { type: "line", width: 4 });
+        addLegendItem(165, "#2ecc71", "x* solução ótima", { r: 5, stroke: "#1e8449" });
+        addLegendItem(185, "#c23b22", "xᵢ solução inteira", { r: 5, stroke: "#7a2416" });
+
+        root.appendChild(legend);
+
+        // SETA FO
+        const cFO2 = prob.c.slice(0, 2);
+        if (Number.isFinite(cFO2[0]) && Number.isFinite(cFO2[1]) &&
+          (Math.abs(cFO2[0]) > EPS || Math.abs(cFO2[1]) > EPS)) {
+          const len = Math.hypot(cFO2[0], cFO2[1]) || 1;
+          const dir = (prob.tipo === "min") ? [-cFO2[0] / len, -cFO2[1] / len] : [cFO2[0] / len, cFO2[1] / len];
+
+          // ancora na origem, se estiver visível; senão, em (xmin,ymin)
+          let ox = 0, oy = 0;
+          if (ox < view.xmin || ox > view.xmax || oy < view.ymin || oy > view.ymax) {
+            ox = view.xmin;
+            oy = view.ymin;
+          }
+
+          const ax = ox + 0.25 * rx * dir[0];
+          const ay = oy + 0.25 * ry * dir[1];
+
+          const obj = document.createElementNS(svg.namespaceURI, "line");
+          obj.setAttribute("x1", worldToScreenX(ox));
+          obj.setAttribute("y1", worldToScreenY(oy));
+          obj.setAttribute("x2", worldToScreenX(ax));
+          obj.setAttribute("y2", worldToScreenY(ay));
+          obj.setAttribute("stroke", "#32cd32");
+          obj.setAttribute("stroke-width", "4");
+          obj.setAttribute("marker-end", "url(#arrowhead)");
+          root.appendChild(obj);
+
+          const lbl = document.createElementNS(svg.namespaceURI, "text");
+          lbl.setAttribute("x", worldToScreenX(ax) + 6);
+          lbl.setAttribute("y", worldToScreenY(ay) - 6);
+          lbl.setAttribute("fill", "#0a7f42");
+          lbl.setAttribute("font-weight", "700");
+          lbl.textContent = "↑ Z";
+          root.appendChild(lbl);
+        }
+
+        // SOLUÇÃO CONTÍNUA + CURVAS DE NÍVEL FIXAS
+        const gSol = document.createElementNS(svg.namespaceURI, "g");
+        let xOpt = null, yOpt = null, zOpt = null;
+
+        if (sol && Array.isArray(sol.x) && sol.x.length >= 2 &&
+          Number.isFinite(sol.x[0]) && Number.isFinite(sol.x[1])) {
+          xOpt = sol.x[0]; yOpt = sol.x[1];
+          zOpt = Number.isFinite(sol.z) ? sol.z : null;
+
+          const circ = document.createElementNS(svg.namespaceURI, "circle");
+          circ.setAttribute("cx", worldToScreenX(xOpt));
+          circ.setAttribute("cy", worldToScreenY(yOpt));
+          circ.setAttribute("r", 5);
+          circ.setAttribute("fill", "#2ecc71");
+          circ.setAttribute("stroke", "#1e8449");
+          circ.setAttribute("stroke-width", "2");
+          gSol.appendChild(circ);
+
+          const txt = document.createElementNS(svg.namespaceURI, "text");
+          txt.setAttribute("x", worldToScreenX(xOpt) + 8);
+          txt.setAttribute("y", worldToScreenY(yOpt) - 8);
+          txt.setAttribute("fill", "#7a2416");
+          txt.setAttribute("font-weight", "700");
+          txt.textContent = `x* = (${fmt(xOpt)}, ${fmt(yOpt)})`;
+          gSol.appendChild(txt);
+        }
+
+        const cFO3 = prob.c.slice(0, 2);
+
+        function desenharNivel(Zvalor, options = {}) {
+          if (!Number.isFinite(Zvalor)) return;
+          if (!Number.isFinite(cFO3[0]) || !Number.isFinite(cFO3[1])) return;
+          if (Math.abs(cFO3[0]) < EPS && Math.abs(cFO3[1]) < EPS) return;
+
+          const stroke = options.stroke || "#32cd32";
+          const strokeWidth = options.strokeWidth || 1.5;
+          const dash = options.dash || "4 3";
+          const opacity = options.opacity || 0.6;
+
+          const line = document.createElementNS(svg.namespaceURI, "line");
+
+          if (Math.abs(cFO3[1]) > EPS) {
+            const y1 = (Zvalor - cFO3[0] * view.xmin) / cFO3[1];
+            const y2 = (Zvalor - cFO3[0] * view.xmax) / cFO3[1];
+            line.setAttribute("x1", worldToScreenX(view.xmin));
+            line.setAttribute("y1", worldToScreenY(y1));
+            line.setAttribute("x2", worldToScreenX(view.xmax));
+            line.setAttribute("y2", worldToScreenY(y2));
+          } else {
+            const xVal = Zvalor / cFO3[0];
+            line.setAttribute("x1", worldToScreenX(xVal));
+            line.setAttribute("y1", worldToScreenY(view.ymin));
+            line.setAttribute("x2", worldToScreenX(xVal));
+            line.setAttribute("y2", worldToScreenY(view.ymax));
+          }
+
+          line.setAttribute("stroke", stroke);
+          line.setAttribute("stroke-width", strokeWidth);
+          line.setAttribute("stroke-dasharray", dash);
+          line.setAttribute("opacity", opacity);
+          gSol.appendChild(line);
+        }
+
+        if (zOpt !== null) {
+          const sinal = (prob.tipo === "min") ? -1 : 1;
+          const zAbs = sinal * zOpt;
+          if (Math.abs(zAbs) > 1e-6) {
+            const niveisAbs = [0.25 * zAbs, 0.5 * zAbs, 0.75 * zAbs];
+            const niveis = niveisAbs.map(v => sinal * v);
+            niveis.forEach(Zv => {
+              desenharNivel(Zv, {
+                stroke: "#32cd32",
+                strokeWidth: 1.2,
+                dash: "4 3",
+                opacity: 0.4
+              });
+            });
+          }
+          desenharNivel(zOpt, {
+            stroke: "#32cd32",
+            strokeWidth: 2.2,
+            dash: "6 3",
+            opacity: 0.95
+          });
+        }
+
+        // Curva de nível do slider
+        const c1 = prob.c[0];
+        const c2 = prob.c[1];
+        let zBase = zOpt;
+        if (!Number.isFinite(zBase) || Math.abs(zBase) < 1e-6) {
+          // escolhe valor base "visível"
+          zBase = c1 * (view.xmin + rx * 0.6) + c2 * (view.ymin + ry * 0.6);
+        }
+        const ZmaxVisivel = zBase * 1.3;
+        const Zslider = sliderNivelT * ZmaxVisivel;
+        desenharNivel(Zslider, {
+          stroke: "#228b22",
+          strokeWidth: 2.5,
+          dash: "6 3",
+          opacity: 0.9
+        });
+
+        root.appendChild(gSol);
+
+        // SOLUÇÃO INTEIRA
+        if (solInt && Number.isFinite(solInt.x1) && Number.isFinite(solInt.x2)) {
+          const gx = solInt.x1;
+          const gy = solInt.x2;
+
+          const contIgual =
+            sol && sol.x &&
+            Math.abs(sol.x[0] - gx) < 1e-6 &&
+            Math.abs(sol.x[1] - gy) < 1e-6;
+
+          const gInt = document.createElementNS(svg.namespaceURI, "g");
+          let offsetX = 0, offsetY = 0;
+          if (contIgual) {
+            offsetX = 25;
+            offsetY = -25;
+            const line = document.createElementNS(svg.namespaceURI, "line");
+            line.setAttribute("x1", worldToScreenX(gx));
+            line.setAttribute("y1", worldToScreenY(gy));
+            line.setAttribute("x2", worldToScreenX(gx) + offsetX);
+            line.setAttribute("y2", worldToScreenY(gy) + offsetY);
+            line.setAttribute("stroke", "#1e8449");
+            line.setAttribute("stroke-width", "2.5");
+            gInt.appendChild(line);
+          }
+
+          const circI = document.createElementNS(svg.namespaceURI, "circle");
+          circI.setAttribute("cx", worldToScreenX(gx) + offsetX);
+          circI.setAttribute("cy", worldToScreenY(gy) + offsetY);
+          circI.setAttribute("r", 7);
+          circI.setAttribute("fill", "#c23b22");
+          circI.setAttribute("stroke", "#7a2416");
+          circI.setAttribute("stroke-width", "2");
+          gInt.appendChild(circI);
+
+          const txtI = document.createElementNS(svg.namespaceURI, "text");
+          txtI.setAttribute("x", worldToScreenX(gx) + 10 + offsetX);
+          txtI.setAttribute("y", worldToScreenY(gy) - 10 + offsetY);
+          txtI.setAttribute("fill", "#1e8449");
+          txtI.setAttribute("font-weight", "700");
+          txtI.textContent = `xᵢ = (${fmt(gx)}, ${fmt(gy)})`;
+          gInt.appendChild(txtI);
+
+          root.appendChild(gInt);
+        }
+
+        // Grupo para pontos testados
+        const gPontosTeste = document.createElementNS(svg.namespaceURI, "g");
+        gPontosTeste.setAttribute("id", "pontos-teste");
+        root.appendChild(gPontosTeste);
+      }
+
+      redraw();
+
+      // ======== INTERATIVIDADE: TOOLTIP, CLIQUE, SLIDER ========
+
+      const tooltip = document.createElement("div");
+      tooltip.style.position = "fixed";
+      tooltip.style.padding = "6px 10px";
+      tooltip.style.background = "rgba(0,0,0,0.75)";
+      tooltip.style.color = "white";
+      tooltip.style.borderRadius = "6px";
+      tooltip.style.fontSize = "13px";
+      tooltip.style.pointerEvents = "none";
+      tooltip.style.display = "none";
+      tooltip.style.zIndex = "9999";
+      document.body.appendChild(tooltip);
+
+      svg.addEventListener("mousemove", e => {
+        const { x, y } = screenToWorld(e.clientX, e.clientY);
+        tooltip.style.display = "block";
+        tooltip.style.left = e.clientX + 12 + "px";
+        tooltip.style.top = e.clientY + 12 + "px";
+        tooltip.textContent = `(${fmt(x)}, ${fmt(y)})`;
+      });
+
+      svg.addEventListener("mouseleave", () => {
+        tooltip.style.display = "none";
+      });
+
+      // Clique para testar ponto
+      svg.addEventListener("click", e => {
+        const { x, y } = screenToWorld(e.clientX, e.clientY);
+
+        const gPontosTeste = svg.querySelector("#pontos-teste");
+        if (!gPontosTeste) return;
+        gPontosTeste.innerHTML = "";
+
+        const circ = document.createElementNS(svg.namespaceURI, "circle");
+        circ.setAttribute("cx", worldToScreenX(x));
+        circ.setAttribute("cy", worldToScreenY(y));
+        circ.setAttribute("r", 6);
+        circ.setAttribute("fill", "#ffbf00");
+        circ.setAttribute("stroke", "#8a6f00");
+        circ.setAttribute("stroke-width", "2");
+        gPontosTeste.appendChild(circ);
+
+        let ok = true;
+        for (let i = 0; i < prob.m; i++) {
+          const lhs = prob.A[i][0] * x + prob.A[i][1] * y;
+          const rhs = prob.b[i];
+          const s = prob.signos[i];
+
+          if (s === "<=" && lhs > rhs + EPS) ok = false;
+          if (s === ">=" && lhs < rhs - EPS) ok = false;
+          if (s === "=" && Math.abs(lhs - rhs) > EPS) ok = false;
+        }
+
+        const zTeste = prob.c[0] * x + prob.c[1] * y;
+
+        painelPonto.style.display = "block";
+        pontoCoords.textContent = `(${fmt(x)}, ${fmt(y)})`;
+        pontoViavel.innerHTML = ok
+          ? '<span style="color:green;font-weight:bold;">Viável ✔️</span>'
+          : '<span style="color:#b30000;font-weight:bold;">Inviável ❌</span>';
+        pontoZ.textContent = `Z = ${fmt(zTeste)}`;
+      });
+
+      // Slider da curva de nível (apenas controla valor, desenho é no redraw)
+      if (Array.isArray(prob.c) && prob.c.length >= 2) {
+        const slider = document.createElement("input");
+        slider.type = "range";
+        slider.min = "0";
+        slider.max = "100";
+        slider.value = "50";
+        slider.style.width = "80%";
+        slider.style.margin = "16px auto 4px";
+        slider.style.display = "block";
+
+        const lblSlider = document.createElement("div");
+        lblSlider.style.textAlign = "center";
+        lblSlider.style.fontSize = "13px";
+        lblSlider.style.color = "#0f1a2f";
+        lblSlider.textContent = "Curva de nível da função objetivo";
+
+        wrap.after(slider);
+        slider.after(lblSlider);
+
+        slider.addEventListener("input", () => {
+          sliderNivelT = slider.value / 100;
+          redraw();
+        });
+      }
+
+      // Botão limpar pontos
+      const btnClear = document.getElementById("btnClear");
+      if (btnClear) {
+        btnClear.addEventListener("click", () => {
+          const gPontosTeste = svg.querySelector("#pontos-teste");
+          if (gPontosTeste) gPontosTeste.innerHTML = "";
+          painelPonto.style.display = "none";
+        });
+      }
+
+      // ======== ZOOM + PAN (MODO 1) ========
+
+      function clampView() {
+        // evita ranges absurdos
+        const minRangeX = baseRangeX / 50;
+        const maxRangeX = baseRangeX * 50;
+        const minRangeY = baseRangeY / 50;
+        const maxRangeY = baseRangeY * 50;
+
+        let rx = view.xmax - view.xmin;
+        let ry = view.ymax - view.ymin;
+
+        if (rx < minRangeX) {
+          const mid = (view.xmin + view.xmax) / 2;
+          rx = minRangeX;
+          view.xmin = mid - rx / 2;
+          view.xmax = mid + rx / 2;
+        }
+        if (rx > maxRangeX) {
+          const mid = (view.xmin + view.xmax) / 2;
+          rx = maxRangeX;
+          view.xmin = mid - rx / 2;
+          view.xmax = mid + rx / 2;
+        }
+
+        if (ry < minRangeY) {
+          const mid = (view.ymin + view.ymax) / 2;
+          ry = minRangeY;
+          view.ymin = mid - ry / 2;
+          view.ymax = mid + ry / 2;
+        }
+        if (ry > maxRangeY) {
+          const mid = (view.ymin + view.ymax) / 2;
+          ry = maxRangeY;
+          view.ymin = mid - ry / 2;
+          view.ymax = mid + ry / 2;
+        }
+
+        // não deixar ir muito para negativos (mas permite um pouco)
+        const minCoord = -baseRangeX;
+        if (view.xmin < minCoord) {
+          const shift = minCoord - view.xmin;
+          view.xmin += shift;
+          view.xmax += shift;
+        }
+        if (view.ymin < minCoord) {
+          const shift = minCoord - view.ymin;
+          view.ymin += shift;
+          view.ymax += shift;
+        }
+      }
+
+      function zoomAt(factor, cx, cy) {
+        const rx = view.xmax - view.xmin;
+        const ry = view.ymax - view.ymin;
+
+        const left = cx - view.xmin;
+        const right = view.xmax - cx;
+        const bottom = cy - view.ymin;
+        const top = view.ymax - cy;
+
+        const newLeft = left * factor;
+        const newRight = right * factor;
+        const newBottom = bottom * factor;
+        const newTop = top * factor;
+
+        view.xmin = cx - newLeft;
+        view.xmax = cx + newRight;
+        view.ymin = cy - newBottom;
+        view.ymax = cy + newTop;
+
+        clampView();
+        redraw();
+      }
+
+      svg.addEventListener("wheel", e => {
+        e.preventDefault();
+        const { x, y } = screenToWorld(e.clientX, e.clientY);
+        const factor = e.deltaY < 0 ? 0.8 : 1.25; // aproxima ou afasta
+        zoomAt(factor, x, y);
+      });
+
+      // Zoom por botões (+, -, reset)
+      const zoomBox = document.createElement("div");
+      zoomBox.style.position = "absolute";
+      zoomBox.style.right = "20px";
+      zoomBox.style.bottom = "20px";
+      zoomBox.style.display = "flex";
+      zoomBox.style.flexDirection = "column";
+      zoomBox.style.gap = "8px";
+      zoomBox.style.zIndex = "999";
+      wrap.style.position = "relative";
+      wrap.appendChild(zoomBox);
+
+      function criarBotao(label) {
+        const btn = document.createElement("button");
+        btn.textContent = label;
+        btn.style.width = "42px";
+        btn.style.height = "42px";
+        btn.style.borderRadius = "8px";
+        btn.style.border = "1px solid #9bb2d8";
+        btn.style.background = "#ffffff";
+        btn.style.cursor = "pointer";
+        btn.style.fontSize = "22px";
+        btn.style.fontWeight = "bold";
+        btn.style.color = "#0f1a2f";
+        btn.style.boxShadow = "0 2px 4px rgba(0,0,0,0.15)";
+        btn.style.transition = "0.15s";
+        btn.onmouseover = () => btn.style.background = "#eef3ff";
+        btn.onmouseout = () => btn.style.background = "#fff";
+        return btn;
+      }
+
+      const btnMais = criarBotao("+");
+      btnMais.onclick = () => {
+        const cx = (view.xmin + view.xmax) / 2;
+        const cy = (view.ymin + view.ymax) / 2;
+        zoomAt(0.8, cx, cy);
+      };
+      zoomBox.appendChild(btnMais);
+
+      const btnMenos = criarBotao("−");
+      btnMenos.onclick = () => {
+        const cx = (view.xmin + view.xmax) / 2;
+        const cy = (view.ymin + view.ymax) / 2;
+        zoomAt(1.25, cx, cy);
+      };
+      zoomBox.appendChild(btnMenos);
+
+      const btnReset = criarBotao("⤾");
+      btnReset.style.fontSize = "20px";
+      btnReset.onclick = () => {
+        view.xmin = 0;
+        view.xmax = Xmax0;
+        view.ymin = 0;
+        view.ymax = Ymax0;
+        clampView();
+        redraw();
+      };
+      zoomBox.appendChild(btnReset);
+
+      // PAN (arrastar)
+      let isPanning = false;
+      let lastX = 0, lastY = 0;
+
+      svg.addEventListener("mousedown", e => {
+        if (e.button !== 0) return;
+        isPanning = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+      });
+
+      window.addEventListener("mousemove", e => {
+        if (!isPanning) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+
+        const rx = view.xmax - view.xmin;
+        const ry = view.ymax - view.ymin;
+
+        const dxWorld = dx * rx / (W - 2 * pad);
+        const dyWorld = dy * ry / (H - 2 * pad);
+
+        // arrastar para direita => conteúdo acompanha
+        view.xmin -= dxWorld;
+        view.xmax -= dxWorld;
+        // arrastar para baixo
+        view.ymin += dyWorld;
+        view.ymax += dyWorld;
+
+        clampView();
+        redraw();
+      });
+
+      window.addEventListener("mouseup", () => {
+        isPanning = false;
+      });
+
+    })();
+  </script>
+
+  <!-- BIBLIOTECAS PARA PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <script>
+    document.getElementById("btnExportarPDF")?.addEventListener("click", async () => {
+      const prob = JSON.parse(localStorage.getItem("regis.problema") || "null");
+      if (!prob) {
+        alert("Nenhum problema encontrado para exportar.");
+        return;
+      }
+
+      const grafico = document.querySelector(".grafico-container");
+      if (!grafico) {
+        alert("Gráfico não encontrado.");
+        return;
+      }
+
+      const arred = v => (Number.isFinite(Number(v)) ? Number(v).toFixed(2) : "—");
+
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
+
+      const margin = 40;
+      const pageWidth = pdf.internal.pageSize.getWidth();
+
+      pdf.setFontSize(20);
+      pdf.text("Gráfico — Problema de Programação Linear", margin, 50);
+
+      pdf.setFontSize(13);
+      pdf.text("Função Objetivo:", margin, 90);
+
+      const tipo = prob.tipo === "min" ? "Minimizar" : "Maximizar";
+      const FO = `${tipo} Z = ${arred(prob.c[0])}x1 + ${arred(prob.c[1])}x2`;
+      pdf.text(FO, margin, 110);
+
+      pdf.text("Sujeito a:", margin, 140);
+
+      let y = 160;
+      for (let i = 0; i < prob.m; i++) {
+        const a1 = arred(prob.A[i][0]);
+        const a2 = arred(prob.A[i][1]);
+        const b = arred(prob.b[i]);
+        const r = `${a1}x1 + ${a2}x2 ${prob.signos[i]} ${b}`;
+        pdf.text(`R${i + 1}:  ${r}`, margin, y);
+        y += 20;
+      }
+      pdf.setFont("helvetica", "normal");
+      pdf.text("x1, x2 >= 0", margin, y, { encoding: "UTF-8" });
+      y += 40;
+
+      if (prob.solucao && prob.solucao.x) {
+        pdf.setFontSize(13);
+        pdf.text("Solução Ótima:", margin, y);
+        y += 20;
+        pdf.text(`x1 = ${arred(prob.solucao.x[0])}`, margin, y);
+        y += 20;
+        pdf.text(`x2 = ${arred(prob.solucao.x[1])}`, margin, y);
+        y += 20;
+        pdf.text(`Z = ${arred(prob.solucao.z)}`, margin, y);
+        y += 30;
+      }
+
+      pdf.setDrawColor(120);
+      pdf.line(margin, y, pageWidth - margin, y);
+      y += 20;
+
+      const canvas = await html2canvas(grafico, { scale: 2 });
+      const graphImg = canvas.toDataURL("image/png");
+
+      const graphWidth = pageWidth - 2 * margin;
+      const imgProps = pdf.getImageProperties(graphImg);
+      const graphHeight = (imgProps.height * graphWidth) / imgProps.width;
+
+      pdf.addImage(graphImg, "PNG", margin, y, graphWidth, graphHeight);
+
+      pdf.save("grafico-problema.pdf");
+    });
+  </script>
+
+</body>
+
+</html>
